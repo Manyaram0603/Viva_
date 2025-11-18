@@ -39,6 +39,29 @@ app.use(
   })
 );
 
+// -------------------------
+// COOP header: allow popups to postMessage back to opener
+// -------------------------
+// This is the essential fix for:
+// "Cross-Origin-Opener-Policy policy would block the window.postMessage call."
+// It keeps many COOP protections while allowing popup<->opener messaging.
+app.use((req, res, next) => {
+  // Set COOP to allow communication with popups that were opened by this page.
+  // Use same-origin-allow-popups rather than same-origin to permit postMessage.
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+
+  // If some other middleware accidentally set COEP and you don't need it,
+  // remove it so cross-window messaging isn't blocked by COEP strictness.
+  // (res.removeHeader is safe even if header not present)
+  try {
+    res.removeHeader("Cross-Origin-Embedder-Policy");
+  } catch (e) {
+    // ignore
+  }
+
+  next();
+});
+
 // ScreenshotMachine proxy (unchanged from previous version)
 const cache = new NodeCache({ stdTTL: CACHE_TTL, checkperiod: 120 });
 const ALLOWED_HOSTS = process.env.ALLOWED_HOSTS
